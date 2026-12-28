@@ -158,6 +158,12 @@ def key(code):
     shell(f"input keyevent {code}")
 
 
+def media_button(name):
+    # `input keyevent` goes to the focused window, which a dark screen has none of.
+    # Headset buttons reach the session through this service instead.
+    shell(f"cmd media_session dispatch {name}")
+
+
 def passed(text):
     print(f"PASS: {text}", flush=True)
 
@@ -221,21 +227,21 @@ def scenario():
     time.sleep(3)
     check(spoken() == [101, 103, 104, 105], f"never more than current+1 requested: {spoken()}")
 
-    key(127)
+    media_button("pause")
     wait_media(PAUSED, "Charlie summary")
     wait("the wake lock release", lambda: not holds_wake_lock())
     passed("media key pause works and releases the wake lock")
-    key(126)
+    media_button("play")
     wait_media(PLAYING, "Charlie summary")
     passed("media key play works")
-    key(85)
+    media_button("play-pause")
     wait_media(PAUSED, "Charlie summary")
-    key(85)
+    media_button("play-pause")
     wait_media(PLAYING, "Charlie summary")
     passed("the headset play/pause key toggles")
-    key(88)
+    media_button("previous")
     wait_media(PLAYING, "Alpha summary")
-    key(87)
+    media_button("next")
     wait_media(PLAYING, "Charlie summary")
     check(spoken() == [101, 103, 104, 105], "previous and next keys reuse cached audio")
 
