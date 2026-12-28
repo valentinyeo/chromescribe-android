@@ -157,6 +157,9 @@ class MainActivity : Activity() {
         bar.addView(primaryButton(getString(R.string.btn_saved)) {
             startActivity(Intent(this, SavedActivity::class.java))
         })
+        bar.addView(primaryButton(getString(R.string.btn_listen)) {
+            startActivity(Intent(this, ListenActivity::class.java))
+        })
         bar.addView(primaryButton(getString(R.string.btn_add)) { pasteDialog() })
         bar.addView(primaryButton(getString(R.string.btn_overflow)) { showOverflowMenu(it) })
         root.addView(bar)

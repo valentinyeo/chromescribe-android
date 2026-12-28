@@ -7,6 +7,11 @@
     <!-- Self-update: only used to hand the verified APK to the system installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Listen: keep playing the spoken summaries with the screen off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -37,6 +42,16 @@
 
         <activity android:name=".SavedActivity" android:exported="false" />
         <activity android:name=".ReadActivity" android:exported="false" />
+        <activity
+            android:name=".ListenActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+
+        <service
+            android:name=".ListenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Serves exactly the verified update APK; not exported, reachable by
              the installer only via a one-shot read-URI grant. -->
