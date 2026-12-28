@@ -144,6 +144,7 @@ class ListenService : Service() {
         main.removeCallbacksAndMessages(null)
         releasePlayer()
         letGo()
+        watchHeadphones(false)
         abandonFocus()
         session.release()
         io.shutdownNow()
@@ -198,6 +199,7 @@ class ListenService : Service() {
         val item = s.current
         if (player != null && player?.id != item?.id) releasePlayer()
         if (s.isActive) hold() else letGo()
+        watchHeadphones(s.isActive || s.phase == Phase.Paused(transient = true))
         when (val phase = s.phase) {
             Phase.Loading -> if (item != null) load(item.id)
             Phase.Playing -> {
@@ -326,10 +328,6 @@ class ListenService : Service() {
 
     private fun hold() {
         wake.acquire(WAKE_LIMIT_MS)
-        if (!noisyRegistered) {
-            registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-            noisyRegistered = true
-        }
         if (!focused) {
             focused = requestFocus()
             if (!focused) main.post { dispatch(ListenEvent.Pause) }
@@ -338,10 +336,14 @@ class ListenService : Service() {
 
     private fun letGo() {
         if (wake.isHeld) wake.release()
-        if (noisyRegistered) {
-            unregisterReceiver(noisyReceiver)
-            noisyRegistered = false
-        }
+    }
+
+    /** Also while focus is borrowed, so unplugging then cannot resume on the speaker. */
+    private fun watchHeadphones(on: Boolean) {
+        if (on == noisyRegistered) return
+        if (on) registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        else unregisterReceiver(noisyReceiver)
+        noisyRegistered = on
     }
 
     private fun requestFocus(): Boolean {
