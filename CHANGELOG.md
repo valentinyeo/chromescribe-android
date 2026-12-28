@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0: versionCode 7
+
+- Add *Listen*: hear the spoken summaries back to back, newest first, with the
+  screen off. Lock screen, notification and headphone buttons work. Shorts and
+  TikToks are left out, and a summary heard to the end does not come back.
+- Fix Sync, which failed once the full transcript list passed 2 MB. It now asks
+  for the newest 60 and reports how many of the latest 20 it cached.
+- New permissions: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`
+  and `WAKE_LOCK`.
+- CI runs Listen on an Android 14 emulator against a local fake server.
+
 ## 1.3.1: versionCode 6
 
 - IGSH-1184 Chromescribe Android: TikTok shares never reach the queue — accept
