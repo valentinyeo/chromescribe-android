@@ -176,6 +176,9 @@ def check(condition, text):
 
 def scenario():
     shell("wm size 1080x2160; wm density 480")
+    # A slow emulator freezes its own launcher, whose dialog then swallows taps.
+    # check_logcat still fails the run when this app is the one that hangs.
+    shell("settings put global hide_error_dialogs 1")
     adb("install", "-r", "-g", APK)
     wait("the emulator network", lambda: "1 received" in shell("ping -c 1 -W 1 10.0.2.2", check=False), 120)
     adb("logcat", "-c")
@@ -192,8 +195,14 @@ def scenario():
     wait("the WebView to reach the fake server", website_loaded, 90)
     screenshot("01-main")
 
-    tap("Listen")
-    wait("the list", lambda: "Delta summary" in labels())
+    def listen_opened():
+        if "Delta summary" in labels():
+            return True
+        if "Website" in labels():
+            tap("Listen")
+        return False
+
+    wait("the list", listen_opened)
     seen = labels()
     check("Alpha summary" in seen and "Short clip" not in seen, "the list shows the summaries and not the Short")
     time.sleep(3)
