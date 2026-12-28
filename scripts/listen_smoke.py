@@ -101,7 +101,11 @@ def labels():
 
 
 def tap_node(node):
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+    tap_bounds(node.get("bounds"))
+
+
+def tap_bounds(bounds):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds))
     shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
 
 
@@ -118,8 +122,8 @@ def wait(what, probe, timeout=40):
 
 def tap(label, timeout=40):
     def find():
-        return next((n for n in nodes() if label in (n.get("text"), n.get("content-desc"))), None)
-    tap_node(wait(f"'{label}' on screen", find, timeout))
+        return next((n.get("bounds") for n in nodes() if label in (n.get("text"), n.get("content-desc"))), None)
+    tap_bounds(wait(f"'{label}' on screen", find, timeout))
 
 
 def media():
@@ -167,9 +171,19 @@ def check(condition, text):
 def scenario():
     shell("wm size 1080x2160; wm density 480")
     adb("install", "-r", "-g", APK)
+    wait("the emulator network", lambda: "1 received" in shell("ping -c 1 -W 1 10.0.2.2", check=False), 120)
     adb("logcat", "-c")
     shell(f"am start -W -n {PACKAGE}/.MainActivity")
     wait("the main screen", lambda: "Listen" in labels(), 90)
+
+    def website_loaded():
+        if any(path == "/" for _, path, _ in REQUESTS):
+            return True
+        tap("Website")
+        time.sleep(4)
+        return False
+
+    wait("the WebView to reach the fake server", website_loaded, 90)
     screenshot("01-main")
 
     tap("Listen")
