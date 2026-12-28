@@ -120,10 +120,14 @@ def wait(what, probe, timeout=40):
     raise AssertionError(f"timed out waiting for {what}; media={media()} requests={REQUESTS}")
 
 
-def tap(label, timeout=40):
+def bounds_of(label, timeout=40):
     def find():
         return next((n.get("bounds") for n in nodes() if label in (n.get("text"), n.get("content-desc"))), None)
-    tap_bounds(wait(f"'{label}' on screen", find, timeout))
+    return wait(f"'{label}' on screen", find, timeout)
+
+
+def tap(label, timeout=40):
+    tap_bounds(bounds_of(label, timeout))
 
 
 def media():
@@ -264,7 +268,13 @@ def scenario():
     shell("cmd statusbar expand-notifications")
     time.sleep(3)
     screenshot("06-notification")
-    tap("Close")
+    # The progress wave animates while playing and uiautomator needs a still screen.
+    media_button("pause")
+    wait_media(PAUSED, "Charlie summary")
+    close = bounds_of("Close")
+    media_button("play")
+    wait_media(PLAYING, "Charlie summary")
+    tap_bounds(close)
     wait("the session to end", lambda: media() is None or media()[0] not in (PLAYING, PAUSED))
     wait("the wake lock release", lambda: not holds_wake_lock())
     wait("the foreground service to stop",
