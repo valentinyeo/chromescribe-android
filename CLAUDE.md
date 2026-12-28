@@ -44,7 +44,15 @@ is behind Cloudflare Access email OTP, so only the WebView can hold the login.
 - Outbox is written to disk atomically *before* any network call.
 - Cached markdown is untrusted: escape raw HTML, never allow `javascript:` or
   network image loads, reader runs with JS and network disabled.
-- `android:allowBackup="false"`; only `INTERNET` + `ACCESS_NETWORK_STATE`.
+- `android:allowBackup="false"`; permissions are `INTERNET`,
+  `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES` (updater) and, for Listen,
+  `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`.
+- Listen: every playback transition is in `reduce()` in `ListenQueue.kt`;
+  `ListenService` only carries out the resulting state. Audio is requested for
+  the current item and the next one only, because the server pays for the first
+  generation of each.
+- Cleartext is allowed only in debug builds and only to `10.0.2.2`, for the
+  emulator smoke test (`app/src/debug/`). Release stays https-only.
 - Keep app id `org.crolab.chromescribe`.
 - The live site is behind Cloudflare Access, so protected routes (including the
   exact transcript-page path) cannot be inspected from here. The app currently

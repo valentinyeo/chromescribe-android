@@ -12,6 +12,7 @@ data class TranscriptMeta(
     val channel: String,
     val createdAt: Long,
     val createdAtRaw: String = "",
+    val isShort: Boolean = false,
 )
 
 /**

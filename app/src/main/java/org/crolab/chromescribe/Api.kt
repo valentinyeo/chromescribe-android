@@ -28,6 +28,7 @@ object Api {
 
     val BASE: String = BuildConfig.WEB_BASE
     private const val MAX_BYTES = 2_000_000
+    private const val LIST_LIMIT = 60
     private val SAFE_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
 
     sealed class QueueResult {
@@ -36,8 +37,11 @@ object Api {
         object Duplicate : QueueResult()
     }
 
-    fun listTranscripts(ctx: Context): List<TranscriptMeta> {
-        val root = JSONObject(get(ctx, "/api/transcripts"))
+    fun listTranscripts(ctx: Context): List<TranscriptMeta> =
+        parseTranscriptList(get(ctx, "/api/transcripts?limit=$LIST_LIMIT"))
+
+    fun parseTranscriptList(body: String): List<TranscriptMeta> {
+        val root = JSONObject(body)
         if (!root.optBoolean("success", false)) throw ApiException(200, "API reported failure")
         val arr = root.optJSONArray("data") ?: throw ApiException(200, "missing data")
         return (0 until arr.length()).mapNotNull { i ->
@@ -63,6 +67,7 @@ object Api {
             channel = o.optString("channel", ""),
             createdAt = ServerDate.toMillis(raw),
             createdAtRaw = raw,
+            isShort = o.optBoolean("is_short", false),
         )
     }
 
@@ -77,19 +82,14 @@ object Api {
     }
 
     /**
-     * Open a same-origin, no-redirect HTTPS connection with the WebView's
-     * scoped dashboard cookie attached. Used by the updater so cookie handling
-     * lives in exactly one place. The caller owns connect/disconnect.
+     * Open a same-origin, no-redirect connection with the WebView's scoped
+     * dashboard cookie attached. Used by the updater and Listen so cookie
+     * handling lives in one place. The caller owns connect/disconnect.
      */
     internal fun openAuthenticated(ctx: Context, path: String): HttpURLConnection {
         val base = URL(BASE)
         val url = URL(base, path)
-        // Scheme, host and effective port must match the dashboard origin
-        // exactly; userinfo (credentials in the URL) is never allowed.
-        if (url.protocol.lowercase() != "https") throw ApiException(0, "insecure update URL")
-        if (url.host.lowercase() != base.host.lowercase()) throw ApiException(0, "cross-origin update URL")
-        if (effectivePort(url.port) != effectivePort(base.port)) throw ApiException(0, "cross-origin update port")
-        if (!url.userInfo.isNullOrEmpty()) throw ApiException(0, "update URL carries credentials")
+        originViolation(base, url, BuildConfig.DEBUG)?.let { throw ApiException(0, it) }
         val conn = url.openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = false
         conn.connectTimeout = 15_000
@@ -100,7 +100,25 @@ object Api {
         return conn
     }
 
-    private fun effectivePort(port: Int): Int = if (port == -1) 443 else port
+    /** The server may generate the voice on first request, hence the long read timeout. */
+    fun openSpeech(ctx: Context, id: String): AudioResponse {
+        requireId(id)
+        val conn = openAuthenticated(ctx, "/api/speak/$id")
+        conn.readTimeout = 150_000
+        conn.setRequestProperty("Accept", "audio/mpeg")
+        return try {
+            AudioResponse(
+                code = conn.responseCode,
+                contentType = conn.contentType,
+                length = conn.contentLengthLong,
+                body = { conn.inputStream },
+                close = { conn.disconnect() },
+            )
+        } catch (e: Throwable) {
+            conn.disconnect()
+            throw e
+        }
+    }
 
     /**
      * Parse a `/api/queue` envelope. Only an explicit acknowledgement is

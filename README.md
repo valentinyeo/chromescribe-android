@@ -6,7 +6,7 @@ transcripts offline. Login stays in the app's WebView, so there are no
 service credentials embedded in the APK.
 
 - App id: `org.crolab.chromescribe`
-- Version: 1.3.0 (versionCode 5)
+- Version: 1.4.0 (versionCode 7)
 - minSdk 24, target/compileSdk 34
 
 ## Install
@@ -50,6 +50,25 @@ Release builds are unsigned unless a local signing config is supplied.
     visible until retried.
   - *Check for updates*: check now. A silent check also runs when the app comes
     to the foreground, at most once a day.
+
+## Listen
+
+*Listen* reads the summaries aloud, one after another, newest first. Shorts and
+TikToks are left out, and so is anything you already heard to the end (the last
+500 are remembered; skipping does not count).
+
+- Opening the screen loads the list and requests no audio. Audio starts when you
+  press play, or tap a row to start there.
+- Playback continues with the screen off. The notification, lock screen and
+  headphone buttons control it. It pauses when headphones are unplugged or
+  another app takes audio, and resumes after a short interruption such as a
+  navigation prompt or a call.
+- The speed button cycles 1x, 1.25x, 1.5x and 2x and is remembered.
+- The voice is made by the server (`/api/speak/<id>`) the first time a summary
+  is asked for, which can take a while. The app asks only for the current item
+  and the next one, and keeps the newest 10 files in its cache.
+- A summary with no audio (404 or 422) is skipped. Signed out, offline and voice
+  service failures stop with a message; press play to retry.
 
 ## Self-update
 
@@ -124,6 +143,12 @@ Full phone share-sheet and interactive login verification remain pending.
 
 CI (`.github/workflows/build.yml`) runs the same on Java 17 + Android SDK and
 uploads the debug APK. No signing keys are checked in.
+
+CI also runs `scripts/listen_smoke.py` on an Android 14 emulator. It serves a
+fake dashboard on the runner, installs a debug APK built with
+`cs.base=http://10.0.2.2:8765`, and checks playback with the screen off, the
+media keys, the notification's Close button and which audio was requested.
+Screenshots and logs are uploaded as the `listen-smoke` artifact.
 
 ## Publish an update
 

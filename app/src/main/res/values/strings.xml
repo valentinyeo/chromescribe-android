@@ -70,4 +70,24 @@
         <item quantity="other">%1$d saved offline · %2$s</item>
     </plurals>
     <string name="title_transcript">Transcript</string>
+
+    <string name="btn_listen">Listen</string>
+    <string name="listen_play">Play</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_previous">Previous</string>
+    <string name="listen_next">Next</string>
+    <string name="listen_close">Close</string>
+    <string name="listen_speed">Playback speed %1$s</string>
+    <string name="listen_up_next">Up next</string>
+    <string name="listen_idle">Press play to listen</string>
+    <string name="listen_loading_list">Loading your summaries…</string>
+    <string name="listen_preparing">Preparing the voice…</string>
+    <string name="listen_playing">Playing</string>
+    <string name="listen_paused">Paused</string>
+    <string name="listen_caught_up">You\'re all caught up</string>
+    <string name="listen_signed_out">Sign in on Website first</string>
+    <string name="listen_offline">Offline</string>
+    <string name="listen_voice_failed">The voice service failed. Tap play to retry.</string>
+    <string name="listen_playback_failed">Could not play that audio. Tap play to retry.</string>
+    <string name="listen_server_error">Server error. Tap play to retry.</string>
 </resources>
