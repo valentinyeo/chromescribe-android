@@ -80,7 +80,7 @@ object Sync {
         }
         val message = when {
             failed > 0 -> "Synced $cached, $failed failed"
-            else -> "Synced $cached of ${list.size}"
+            else -> "Synced $cached of the latest ${minOf(list.size, SYNC_LIMIT)}"
         }
         return Report(list.size, cached, failed, false, message)
     }
